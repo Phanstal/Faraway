@@ -15,9 +15,9 @@
 
 ## 界面
 
-| 主窗口 · 专注                        | 菜单栏浮层                             | 全屏眼休息                          |
-| ------------------------------------ | -------------------------------------- | ----------------------------------- |
-| ![专注](screenshots/macos-timer.png) | ![浮层](screenshots/macos-popover.png) | ![休息](screenshots/macos-rest.png) |
+| 主窗口 · 专注                                                                                     | 菜单栏浮层                                                                                          | 全屏眼休息                                                                                       |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| ![专注](https://raw.githubusercontent.com/Phanstal/Faraway/main/docs/screenshots/macos-timer.png) | ![浮层](https://raw.githubusercontent.com/Phanstal/Faraway/main/docs/screenshots/macos-popover.png) | ![休息](https://raw.githubusercontent.com/Phanstal/Faraway/main/docs/screenshots/macos-rest.png) |
 
 更多截图（统计、设置、运行中）见 [`macos/README.md`](../macos/README.md)。
 
