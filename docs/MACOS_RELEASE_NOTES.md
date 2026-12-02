@@ -10,6 +10,8 @@
 ## 下载
 
 - `Faraway-macos.zip` — 解压后得到 `Faraway.app`，拖入「应用程序」即可。未做 Apple 公证，首次打开请右键 →「打开」。
+- 直链：<https://github.com/Phanstal/Faraway/releases/download/macos-v0.1.0/Faraway-macos.zip>
+- macOS 版本独立打标签（`macos-v*`），不占用移动端的 `releases/latest`。
 
 ## 界面
 

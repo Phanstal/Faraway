@@ -19,11 +19,11 @@
 | iOS 模拟器 | [`Faraway-0.1.4-ios-simulator.zip`](https://github.com/Phanstal/Faraway/releases/latest/download/Faraway-0.1.4-ios-simulator.zip) | 需要 macOS + Xcode，解压后拖入模拟器           |
 | 校验       | [`SHA256SUMS.txt`](https://github.com/Phanstal/Faraway/releases/latest/download/SHA256SUMS.txt)                                   | 所有发布文件的 SHA-256                         |
 
-macOS 版本独立发布，版本号与移动端分开：
+macOS 版本独立发布，版本号与移动端分开。因为 macOS 与移动端各自发版，`releases/latest` 始终指向移动端，macOS 的包按标签下载：
 
-| 平台  | 文件                                                                                                  | 说明                                       |
-| ----- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| macOS | [`Faraway-macos.zip`](https://github.com/Phanstal/Faraway/releases/latest/download/Faraway-macos.zip) | 菜单栏 App，Universal 2，macOS 13+，未公证 |
+| 平台  | 文件                                                                                                        | 说明                                       |
+| ----- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| macOS | [`Faraway-macos.zip`](https://github.com/Phanstal/Faraway/releases/download/macos-v0.1.0/Faraway-macos.zip) | 菜单栏 App，Universal 2，macOS 13+，未公证 |
 
 ### Android 安装
 
@@ -50,7 +50,7 @@ macOS 版本是独立的菜单栏应用（0.1.0），代码在 [`macos/`](macos/
 
 ![Faraway macOS](docs/screenshots/macos-timer.png)
 
-1. 下载 `Faraway-macos.zip` 并解压，得到 `Faraway.app`。
+1. 从 [macOS 0.1.0 发布页](https://github.com/Phanstal/Faraway/releases/tag/macos-v0.1.0) 下载 `Faraway-macos.zip` 并解压，得到 `Faraway.app`。
 2. 把 `Faraway.app` 拖进「应用程序」。
 3. 首次打开请右键 →「打开」。应用只做了 ad-hoc 签名、未做 Apple 公证，直接双击会被 Gatekeeper 拦下。
 4. 启动后没有 Dock 图标，只在菜单栏出现一只眼睛：左键展开浮层，右键打开菜单，`⌥ Space` 开始/暂停，`⌥ F` 打开主窗口。
