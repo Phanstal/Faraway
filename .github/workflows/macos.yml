@@ -1,0 +1,90 @@
+name: macOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'macos/**'
+      - '.github/workflows/macos.yml'
+    tags: ['macos-v*']
+  pull_request:
+    paths:
+      - 'macos/**'
+      - '.github/workflows/macos.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build macOS app
+    runs-on: macos-15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          node --version
+          npm --version
+          swiftc --version
+
+      - name: Install web dependencies
+        working-directory: macos/web
+        run: npm install --no-audit --no-fund
+
+      - name: Typecheck web layer
+        working-directory: macos/web
+        run: npm run typecheck
+
+      - name: Build web layer
+        working-directory: macos/web
+        run: npm run build
+
+      - name: Build app bundle
+        run: |
+          chmod +x macos/scripts/build.sh
+          macos/scripts/build.sh --skip-web
+
+      - name: Verify bundle
+        run: |
+          APP=macos/build/Faraway.app
+          test -x "$APP/Contents/MacOS/Faraway"
+          test -f "$APP/Contents/Info.plist"
+          test -f "$APP/Contents/Resources/AppIcon.icns"
+          test -f "$APP/Contents/Resources/web/index.html"
+          echo "architectures: $(lipo -archs "$APP/Contents/MacOS/Faraway")"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist"
+          codesign --verify --verbose=2 "$APP" || true
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: faraway-macos
+          path: macos/build/Faraway-macos.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish release asset
+        if: startsWith(github.ref, 'refs/tags/macos-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Faraway macOS ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          body_path: docs/MACOS_RELEASE_NOTES.md
+          files: macos/build/Faraway-macos.zip
+          fail_on_unmatched_files: true
+          generate_release_notes: false

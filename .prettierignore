@@ -18,3 +18,7 @@ docs/design
 package-lock.json
 playwright-report
 test-results
+# Vendored Make stylesheet kept byte-for-byte as exported, and build output.
+macos/web/src/design.css
+macos/build
+macos/web/snapshots
