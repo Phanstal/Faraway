@@ -223,7 +223,10 @@ final class SurfaceHost: NSObject, WKScriptMessageHandler, WKNavigationDelegate,
                 animated: animated
             )
         case .rest:
-            setFrame(screen.frame, animated: animated)
+            // `visibleFrame` rather than `frame`: the design's rest layer sits under
+            // the (mock) menu bar, and here the real menu bar should stay reachable
+            // instead of being covered by the break panel.
+            setFrame(screen.visibleFrame, animated: animated)
         }
     }
 
