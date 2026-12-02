@@ -48,6 +48,8 @@ macOS 版本独立发布，版本号与移动端分开：
 
 macOS 版本是独立的菜单栏应用（0.1.0），代码在 [`macos/`](macos/README.md)，界面按 Figma Make 第 23 版复刻，和移动端 0.1.4 不共用实现。
 
+![Faraway macOS](docs/screenshots/macos-timer.png)
+
 1. 下载 `Faraway-macos.zip` 并解压，得到 `Faraway.app`。
 2. 把 `Faraway.app` 拖进「应用程序」。
 3. 首次打开请右键 →「打开」。应用只做了 ad-hoc 签名、未做 Apple 公证，直接双击会被 Gatekeeper 拦下。
