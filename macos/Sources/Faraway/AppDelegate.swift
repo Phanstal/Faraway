@@ -7,6 +7,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SurfaceHostDelegate {
     private var session = "idle"
     private var activityToken: NSObjectProtocol?
     private var didPresentOnce = false
+    /// Mirrors the design's `mainWindowOpen`: the close control collapses the
+    /// window, and only an explicit reveal brings it back.
+    private var windowOpen = true
 
     // MARK: - Lifecycle
 
@@ -119,6 +122,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SurfaceHostDelegate {
     // MARK: - Surfaces
 
     private func showWindow() {
+        windowOpen = true
+        host?.send("windowShown")
         host?.show(.window)
     }
 
@@ -128,6 +133,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SurfaceHostDelegate {
         case .popover:
             host.hide()
         case .window:
+            // Closing the main window must leave the popover offering to reopen
+            // it, so the web layer is told the window is gone.
+            windowOpen = false
+            host.send("windowHidden")
             host.hide()
         case .rest:
             break
@@ -145,12 +154,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SurfaceHostDelegate {
         if session == "resting", previous != "resting" {
             host.show(.rest)
         } else if session != "resting", previous == "resting" {
-            host.show(.window)
+            // The design keeps the window hidden after a break if the user had
+            // collapsed it, so the break must not resurrect it unasked.
+            if windowOpen {
+                host.show(.window)
+            } else {
+                host.hide()
+            }
         }
     }
 
     func surfaceHost(_ host: SurfaceHost, didRequestWindow surface: Surface) {
         showWindow()
+    }
+
+    func surfaceHost(_ host: SurfaceHost, didRequestWindowVisibility open: Bool) {
+        windowOpen = open
+        if open {
+            showWindow()
+        } else {
+            host.hide()
+        }
     }
 
     func surfaceHost(_ host: SurfaceHost, didSetLaunchAtLogin enabled: Bool) {

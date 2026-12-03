@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { initialSurface, type Surface } from './surface';
 import { postToHost, type SessionState, type View } from './host';
 
@@ -26,7 +26,7 @@ function Icon({
   size = 18,
   strokeWidth = 1.8,
 }: {
-  name: 'eye' | 'gear' | 'chart' | 'timer' | 'moon' | 'chevron';
+  name: 'eye' | 'gear' | 'chart' | 'timer' | 'moon' | 'chevron' | 'collapse' | 'expand';
   size?: number;
   strokeWidth?: number;
 }) {
@@ -57,6 +57,18 @@ function Icon({
     ),
     moon: <path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z" />,
     chevron: <path d="m8 10 4 4 4-4" />,
+    collapse: (
+      <>
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+        <path d="M8 15h8" />
+      </>
+    ),
+    expand: (
+      <>
+        <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M21 16v5h-5" />
+        <path d="m3 8 5-5m13 5-5-5M3 16l5 5m13-5-5 5" />
+      </>
+    ),
   };
 
   return (
@@ -210,6 +222,7 @@ export default function App() {
   const [restSeconds, setRestSeconds] = useState(REST_SECONDS);
   const [restStep, setRestStep] = useState<RestStep>('prompt');
   const [showRestartPrompt, setShowRestartPrompt] = useState(false);
+  const [mainWindowOpen, setMainWindowOpen] = useState(true);
   const [stats, setStats] = useState(initialStats);
   const [statsRange, setStatsRange] = useState<'daily' | 'weekly'>('daily');
   const [launchAtLogin, setLaunchAtLogin] = useState(
@@ -280,14 +293,10 @@ export default function App() {
           ? 'Resting'
           : 'Idle';
 
-  const toggleTimer = useCallback(() => {
+  function toggleTimer() {
+    if (!selectedTask) return;
     setShowRestartPrompt(false);
     setSessionState((current) => (current === 'running' ? 'paused' : 'running'));
-  }, []);
-
-  function startSession() {
-    if (!selectedTask) return;
-    toggleTimer();
   }
 
   function returnToMainForRestart() {
@@ -368,6 +377,9 @@ export default function App() {
   useEffect(() => {
     let frame = 0;
     const report = () => {
+      // The window surface reports nothing while the window is hidden, so the
+      // host keeps the last real height instead of shrinking to a stub.
+      if (surface === 'window' && !mainWindowOpen) return;
       const desktop = document.querySelector<HTMLElement>('.desktop');
       if (!desktop) return;
       const rect = desktop.getBoundingClientRect();
@@ -391,7 +403,16 @@ export default function App() {
       observer.disconnect();
       window.removeEventListener('resize', schedule);
     };
-  }, [surface, view, sessionState, showRestartPrompt, statsRange, tasks, selectedTask]);
+  }, [
+    surface,
+    view,
+    sessionState,
+    showRestartPrompt,
+    statsRange,
+    tasks,
+    selectedTask,
+    mainWindowOpen,
+  ]);
 
   useEffect(() => {
     window.__faraway = {
@@ -415,6 +436,12 @@ export default function App() {
             break;
           case 'toggleLaunchAtLogin':
             setLaunchAtLogin((value) => !value);
+            break;
+          case 'windowShown':
+            setMainWindowOpen(true);
+            break;
+          case 'windowHidden':
+            setMainWindowOpen(false);
             break;
         }
       },
@@ -566,16 +593,33 @@ export default function App() {
               <span className={`status-dot ${sessionState}`} />
               <span>{statusLabel}</span>
             </div>
-            <button
-              className="icon-button"
-              aria-label="Open settings"
-              onClick={() => {
-                setView('settings');
-                postToHost({ type: 'reveal', surface: 'window' });
-              }}
-            >
-              <Icon name="gear" size={17} />
-            </button>
+            <div className="popover-actions">
+              {!mainWindowOpen && (
+                <button
+                  className="icon-button reopen-window-button"
+                  aria-label="Show main window"
+                  title="Show main window"
+                  onClick={() => {
+                    setMainWindowOpen(true);
+                    postToHost({ type: 'reveal', surface: 'window' });
+                  }}
+                >
+                  <Icon name="expand" size={16} />
+                </button>
+              )}
+              <button
+                className="icon-button"
+                aria-label="Open settings"
+                title="Open settings"
+                onClick={() => {
+                  setView('settings');
+                  setMainWindowOpen(true);
+                  postToHost({ type: 'reveal', surface: 'window' });
+                }}
+              >
+                <Icon name="gear" size={17} />
+              </button>
+            </div>
           </div>
           <TaskChips tasks={tasks} selected={selectedTask} onSelect={setSelectedTask} />
           <div className="popover-ring">
@@ -584,7 +628,7 @@ export default function App() {
           <button
             className="primary-button"
             disabled={!selectedTask || sessionState === 'resting'}
-            onClick={startSession}
+            onClick={toggleTimer}
           >
             {sessionState === 'running' ? 'Pause' : 'Start'}
           </button>
@@ -605,256 +649,271 @@ export default function App() {
 
   return (
     <main className="desktop">
-      <section className="app-window">
-        {view === 'timer' && (
-          <div className="window-content timer-view">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">{statusLabel}</p>
-                <h1>What are you focusing on?</h1>
-              </div>
-            </div>
-            <TaskChips tasks={tasks} selected={selectedTask} onSelect={setSelectedTask} />
-            {showRestartPrompt ? (
-              <div className="restart-panel">
-                <div className="rest-eye rest-eye--ready">
-                  <Icon name="timer" size={38} strokeWidth={1.45} />
+      {mainWindowOpen && (
+        <section className="app-window">
+          <button
+            className="window-visibility-button"
+            aria-label="Hide main window"
+            title="Hide main window"
+            onClick={() => {
+              // Native chrome: the card *is* the window, so hiding it closes the
+              // real panel instead of only removing it from a mock desktop.
+              setMainWindowOpen(false);
+              postToHost({ type: 'windowVisibility', open: false });
+            }}
+          >
+            <Icon name="collapse" size={16} />
+          </button>
+          {view === 'timer' && (
+            <div className="window-content timer-view">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">{statusLabel}</p>
+                  <h1>What are you focusing on?</h1>
                 </div>
-                <p className="confirm-kicker">BREAK COMPLETE</p>
-                <h2>Ready to focus again?</h2>
-                <p>
-                  Choose a task above, then start another {SESSION_MINUTES}-minute focus session
-                  {selectedTask ? ` on ${selectedTask}` : ''}.
-                </p>
-                <button className="primary-button" disabled={!selectedTask} onClick={startSession}>
-                  Start {SESSION_MINUTES}-minute focus
-                </button>
-                <button className="secondary-button" onClick={() => setShowRestartPrompt(false)}>
-                  Not now
-                </button>
               </div>
-            ) : (
-              <>
-                <div className="main-ring">
-                  <ProgressRing
-                    seconds={focusSeconds}
-                    total={SESSION_SECONDS}
-                    label={selectedTask ?? 'Choose a task'}
-                  />
-                </div>
-                <button
-                  className="primary-button main-action"
-                  disabled={!selectedTask || sessionState === 'resting'}
-                  onClick={startSession}
-                >
-                  {sessionState === 'running' ? 'Pause session' : 'Start session'}
-                </button>
-                <p className="quiet-note">
-                  {selectedTask
-                    ? `We’ll remind your eyes to rest in ${SESSION_MINUTES} minutes.`
-                    : 'Choose a task to begin your session.'}
-                </p>
-              </>
-            )}
-
-            <div className="today-card">
-              <div className="today-header">
-                <span>Today</span>
-                <strong>{todayCompleted} sessions</strong>
-              </div>
-              <div className="task-summary">
-                {tasks.map((task, index) => (
-                  <div key={task}>
-                    <span className={`summary-dot dot-${index}`} />
-                    <span>{task}</span>
-                    <strong>{stats[task].completed}</strong>
+              <TaskChips tasks={tasks} selected={selectedTask} onSelect={setSelectedTask} />
+              {showRestartPrompt ? (
+                <div className="restart-panel">
+                  <div className="rest-eye rest-eye--ready">
+                    <Icon name="timer" size={38} strokeWidth={1.45} />
                   </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {view === 'statistics' && (
-          <div className="window-content stats-view">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">A gentle overview</p>
-                <h1>Your eye-care rhythm</h1>
-              </div>
-            </div>
-            <div className="segmented-control">
-              <button
-                className={statsRange === 'daily' ? 'active' : ''}
-                onClick={() => setStatsRange('daily')}
-              >
-                Daily
-              </button>
-              <button
-                className={statsRange === 'weekly' ? 'active' : ''}
-                onClick={() => setStatsRange('weekly')}
-              >
-                Weekly
-              </button>
-            </div>
-            <div className="stats-date">
-              {statsRange === 'daily' ? 'Today' : 'This week'}
-              <span>
-                {statsRange === 'daily'
-                  ? `${todayCompleted} completed`
-                  : `${weeklyCompleted} completed`}
-              </span>
-            </div>
-            {statsRange === 'daily' ? (
-              <div className="stats-columns">
-                {tasks.map((task, index) => (
-                  <div className="stat-column" key={task}>
-                    <div className={`stat-icon stat-icon-${index}`}>{task.slice(0, 1)}</div>
-                    <h2>{task}</h2>
-                    <strong>
-                      {stats[task].completed}
-                      <small>Completed</small>
-                    </strong>
-                    <span className="interrupted">{stats[task].interrupted} interrupted</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="weekly-share-card">
-                <div className="weekly-chart" aria-label="Daily focus distribution for this week">
-                  {weeklyDays.map((item) => {
-                    const dayTotal = item.sessions.reduce((sum, count) => sum + count, 0);
-                    return (
-                      <div className="weekly-day" key={item.day}>
-                        <div className="weekly-column">
-                          <div
-                            className="weekly-stack"
-                            style={{ height: `${(dayTotal / maxDailySessions) * 100}%` }}
-                          >
-                            <span className="weekly-total">{dayTotal}</span>
-                            {item.sessions.map((count, index) =>
-                              count > 0 ? (
-                                <span
-                                  className={`weekly-segment weekly-segment-${index}`}
-                                  style={{ flexGrow: count }}
-                                  title={`${tasks[index]}: ${count} session${count === 1 ? '' : 's'}`}
-                                  key={tasks[index]}
-                                />
-                              ) : null,
-                            )}
-                          </div>
-                        </div>
-                        <strong className="weekly-day-label">{item.day}</strong>
-                      </div>
-                    );
-                  })}
+                  <p className="confirm-kicker">BREAK COMPLETE</p>
+                  <h2>Ready to focus again?</h2>
+                  <p>
+                    Choose a task above, then start another {SESSION_MINUTES}-minute focus session
+                    {selectedTask ? ` on ${selectedTask}` : ''}.
+                  </p>
+                  <button className="primary-button" disabled={!selectedTask} onClick={toggleTimer}>
+                    Start {SESSION_MINUTES}-minute focus
+                  </button>
+                  <button className="secondary-button" onClick={() => setShowRestartPrompt(false)}>
+                    Not now
+                  </button>
                 </div>
-                <div className="weekly-legend">
+              ) : (
+                <>
+                  <div className="main-ring">
+                    <ProgressRing
+                      seconds={focusSeconds}
+                      total={SESSION_SECONDS}
+                      label={selectedTask ?? 'Choose a task'}
+                    />
+                  </div>
+                  <button
+                    className="primary-button main-action"
+                    disabled={!selectedTask || sessionState === 'resting'}
+                    onClick={toggleTimer}
+                  >
+                    {sessionState === 'running' ? 'Pause session' : 'Start session'}
+                  </button>
+                  <p className="quiet-note">
+                    {selectedTask
+                      ? `We’ll remind your eyes to rest in ${SESSION_MINUTES} minutes.`
+                      : 'Choose a task to begin your session.'}
+                  </p>
+                </>
+              )}
+
+              <div className="today-card">
+                <div className="today-header">
+                  <span>Today</span>
+                  <strong>{todayCompleted} sessions</strong>
+                </div>
+                <div className="task-summary">
                   {tasks.map((task, index) => (
-                    <div className="weekly-legend-item" key={task}>
-                      <span className={`weekly-swatch weekly-swatch-${index}`} />
-                      <strong>{task}</strong>
+                    <div key={task}>
+                      <span className={`summary-dot dot-${index}`} />
+                      <span>{task}</span>
+                      <strong>{stats[task].completed}</strong>
                     </div>
                   ))}
                 </div>
               </div>
-            )}
-            <div className="wellness-note">
-              <Icon name="eye" size={20} />
-              <p>
-                Every pause helps. Interrupted sessions aren’t failures—they’re simply part of your
-                day.
-              </p>
             </div>
-          </div>
-        )}
+          )}
 
-        {view === 'settings' && (
-          <div className="window-content settings-view">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">Preferences</p>
-                <h1>Make Faraway yours</h1>
-              </div>
-            </div>
-            <div className="settings-group">
-              <div className="setting-row">
+          {view === 'statistics' && (
+            <div className="window-content stats-view">
+              <div className="section-heading">
                 <div>
-                  <strong>Launch at login</strong>
-                  <span>Keep eye care close at hand.</span>
+                  <p className="eyebrow">A gentle overview</p>
+                  <h1>Your eye-care rhythm</h1>
                 </div>
-                <Toggle
-                  checked={launchAtLogin}
-                  onChange={() => setLaunchAtLogin((value) => !value)}
-                  label="Launch at login"
-                />
+              </div>
+              <div className="segmented-control">
+                <button
+                  className={statsRange === 'daily' ? 'active' : ''}
+                  onClick={() => setStatsRange('daily')}
+                >
+                  Daily
+                </button>
+                <button
+                  className={statsRange === 'weekly' ? 'active' : ''}
+                  onClick={() => setStatsRange('weekly')}
+                >
+                  Weekly
+                </button>
+              </div>
+              <div className="stats-date">
+                {statsRange === 'daily' ? 'Today' : 'This week'}
+                <span>
+                  {statsRange === 'daily'
+                    ? `${todayCompleted} completed`
+                    : `${weeklyCompleted} completed`}
+                </span>
+              </div>
+              {statsRange === 'daily' ? (
+                <div className="stats-columns">
+                  {tasks.map((task, index) => (
+                    <div className="stat-column" key={task}>
+                      <div className={`stat-icon stat-icon-${index}`}>{task.slice(0, 1)}</div>
+                      <h2>{task}</h2>
+                      <strong>
+                        {stats[task].completed}
+                        <small>Completed</small>
+                      </strong>
+                      <span className="interrupted">{stats[task].interrupted} interrupted</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="weekly-share-card">
+                  <div className="weekly-chart" aria-label="Daily focus distribution for this week">
+                    {weeklyDays.map((item) => {
+                      const dayTotal = item.sessions.reduce((sum, count) => sum + count, 0);
+                      return (
+                        <div className="weekly-day" key={item.day}>
+                          <div className="weekly-column">
+                            <div
+                              className="weekly-stack"
+                              style={{ height: `${(dayTotal / maxDailySessions) * 100}%` }}
+                            >
+                              <span className="weekly-total">{dayTotal}</span>
+                              {item.sessions.map((count, index) =>
+                                count > 0 ? (
+                                  <span
+                                    className={`weekly-segment weekly-segment-${index}`}
+                                    style={{ flexGrow: count }}
+                                    title={`${tasks[index]}: ${count} session${count === 1 ? '' : 's'}`}
+                                    key={tasks[index]}
+                                  />
+                                ) : null,
+                              )}
+                            </div>
+                          </div>
+                          <strong className="weekly-day-label">{item.day}</strong>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="weekly-legend">
+                    {tasks.map((task, index) => (
+                      <div className="weekly-legend-item" key={task}>
+                        <span className={`weekly-swatch weekly-swatch-${index}`} />
+                        <strong>{task}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="wellness-note">
+                <Icon name="eye" size={20} />
+                <p>
+                  Every pause helps. Interrupted sessions aren’t failures—they’re simply part of
+                  your day.
+                </p>
               </div>
             </div>
+          )}
 
-            <div className="settings-label">GLOBAL SHORTCUTS</div>
-            <div className="settings-group">
-              <div className="setting-row shortcut-row">
+          {view === 'settings' && (
+            <div className="window-content settings-view">
+              <div className="section-heading">
                 <div>
-                  <strong>Start or pause</strong>
+                  <p className="eyebrow">Preferences</p>
+                  <h1>Make Faraway yours</h1>
                 </div>
-                <button className="shortcut-input">⌥ Space</button>
               </div>
-              <div className="setting-row shortcut-row">
-                <div>
-                  <strong>Open Faraway</strong>
-                </div>
-                <button className="shortcut-input">⌥ F</button>
-              </div>
-            </div>
-
-            <div className="settings-group">
-              <div className="setting-row">
-                <div>
-                  <strong>Mute when asleep or in Do Not Disturb</strong>
-                  <span>Follow your Mac’s focus and sleep state.</span>
-                </div>
-                <Toggle
-                  checked={mute}
-                  onChange={() => setMute((value) => !value)}
-                  label="Mute when asleep or in Do Not Disturb"
-                />
-              </div>
-            </div>
-
-            <div className="settings-label">TASK NAMES</div>
-            <div className="task-fields">
-              {tasks.map((task, index) => (
-                <label key={`${index}-${task}`}>
-                  <span>{index + 1}</span>
-                  <input
-                    value={task}
-                    maxLength={12}
-                    onChange={(event) => {
-                      const renamedTask = event.target.value;
-                      const next = [...tasks];
-                      next[index] = renamedTask;
-                      setTasks(next);
-                      setStats((previous) => {
-                        const nextStats = { ...previous };
-                        nextStats[renamedTask] = previous[task] ?? {
-                          completed: 0,
-                          interrupted: 0,
-                        };
-                        if (renamedTask !== task) delete nextStats[task];
-                        return nextStats;
-                      });
-                      if (selectedTask === task) setSelectedTask(renamedTask);
-                    }}
-                    aria-label={`Task ${index + 1} name`}
+              <div className="settings-group">
+                <div className="setting-row">
+                  <div>
+                    <strong>Launch at login</strong>
+                    <span>Keep eye care close at hand.</span>
+                  </div>
+                  <Toggle
+                    checked={launchAtLogin}
+                    onChange={() => setLaunchAtLogin((value) => !value)}
+                    label="Launch at login"
                   />
-                </label>
-              ))}
-            </div>
-          </div>
-        )}
+                </div>
+              </div>
 
-        {bottomNav}
-      </section>
+              <div className="settings-label">GLOBAL SHORTCUTS</div>
+              <div className="settings-group">
+                <div className="setting-row shortcut-row">
+                  <div>
+                    <strong>Start or pause</strong>
+                  </div>
+                  <button className="shortcut-input">⌥ Space</button>
+                </div>
+                <div className="setting-row shortcut-row">
+                  <div>
+                    <strong>Open Faraway</strong>
+                  </div>
+                  <button className="shortcut-input">⌥ F</button>
+                </div>
+              </div>
+
+              <div className="settings-group">
+                <div className="setting-row">
+                  <div>
+                    <strong>Mute when asleep or in Do Not Disturb</strong>
+                    <span>Follow your Mac’s focus and sleep state.</span>
+                  </div>
+                  <Toggle
+                    checked={mute}
+                    onChange={() => setMute((value) => !value)}
+                    label="Mute when asleep or in Do Not Disturb"
+                  />
+                </div>
+              </div>
+
+              <div className="settings-label">TASK NAMES</div>
+              <div className="task-fields">
+                {tasks.map((task, index) => (
+                  <label key={`${index}-${task}`}>
+                    <span>{index + 1}</span>
+                    <input
+                      value={task}
+                      maxLength={12}
+                      onChange={(event) => {
+                        const renamedTask = event.target.value;
+                        const next = [...tasks];
+                        next[index] = renamedTask;
+                        setTasks(next);
+                        setStats((previous) => {
+                          const nextStats = { ...previous };
+                          nextStats[renamedTask] = previous[task] ?? {
+                            completed: 0,
+                            interrupted: 0,
+                          };
+                          if (renamedTask !== task) delete nextStats[task];
+                          return nextStats;
+                        });
+                        if (selectedTask === task) setSelectedTask(renamedTask);
+                      }}
+                      aria-label={`Task ${index + 1} name`}
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {bottomNav}
+        </section>
+      )}
     </main>
   );
 }

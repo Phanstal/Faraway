@@ -70,11 +70,27 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist"
           codesign --verify --verbose=2 "$APP" || true
 
+      - name: Verify disk image
+        run: |
+          DMG=macos/build/Faraway-macos.dmg
+          test -f "$DMG"
+          hdiutil verify "$DMG"
+          MOUNT=$(mktemp -d)
+          hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$MOUNT" >/dev/null
+          test -d "$MOUNT/Faraway.app"
+          test -L "$MOUNT/Applications"
+          test "$(readlink "$MOUNT/Applications")" = "/Applications"
+          test -x "$MOUNT/Faraway.app/Contents/MacOS/Faraway"
+          hdiutil detach "$MOUNT" >/dev/null
+          du -h "$DMG"
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: faraway-macos
-          path: macos/build/Faraway-macos.zip
+          path: |
+            macos/build/Faraway-macos.dmg
+            macos/build/Faraway-macos.zip
           if-no-files-found: error
           retention-days: 30
 
@@ -85,7 +101,9 @@ jobs:
           name: Faraway macOS ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
           body_path: docs/MACOS_RELEASE_NOTES.md
-          files: macos/build/Faraway-macos.zip
+          files: |
+            macos/build/Faraway-macos.dmg
+            macos/build/Faraway-macos.zip
           fail_on_unmatched_files: true
           generate_release_notes: false
           # The mobile 0.1.4 release stays the repository's "latest" release so the

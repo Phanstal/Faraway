@@ -10,6 +10,7 @@ enum Surface: String {
 protocol SurfaceHostDelegate: AnyObject {
     func surfaceHost(_ host: SurfaceHost, didChangeSession session: String)
     func surfaceHost(_ host: SurfaceHost, didRequestWindow surface: Surface)
+    func surfaceHost(_ host: SurfaceHost, didRequestWindowVisibility open: Bool)
     func surfaceHost(_ host: SurfaceHost, didSetLaunchAtLogin enabled: Bool)
 }
 
@@ -297,6 +298,11 @@ final class SurfaceHost: NSObject, WKScriptMessageHandler, WKNavigationDelegate,
             delegate?.surfaceHost(self, didSetLaunchAtLogin: enabled)
         case "reveal":
             delegate?.surfaceHost(self, didRequestWindow: .window)
+        case "windowVisibility":
+            let open = (body["open"] as? NSNumber)?.boolValue
+                ?? (body["open"] as? Bool)
+                ?? true
+            delegate?.surfaceHost(self, didRequestWindowVisibility: open)
         default:
             break
         }

@@ -1,5 +1,7 @@
-/* Local font faces: the Make page loads Manrope/Outfit from Google Fonts.
-   The desktop app bundles the same Latin subsets so it renders offline. */
+/* Local font faces: the Make page loads Manrope (400/500/600) and Outfit
+   (300/400) from Google Fonts. Google serves one variable file for every
+   Manrope weight, so the bundled Latin subsets are byte-identical and the
+   single face below already renders the 500 weights the design uses. */
 @font-face {
   font-family: 'Manrope';
   font-style: normal;

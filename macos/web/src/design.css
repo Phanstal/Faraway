@@ -115,6 +115,29 @@
   box-shadow: 0 24px 64px #50668421, 0 2px 8px #5066840d;
 }
 
+.window-visibility-button {
+  z-index: 4;
+  color: #8294a3;
+  background: #ffffff80;
+  border: 1px solid #ffffffb8;
+  border-radius: 10px;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  transition: color .15s, background .15s, transform .15s;
+  display: grid;
+  position: absolute;
+  top: 17px;
+  right: 17px;
+  box-shadow: 0 4px 12px #4a60760f;
+}
+
+.window-visibility-button:hover {
+  color: #4f6678;
+  background: #ffffffdb;
+  transform: translateY(-1px);
+}
+
 .titlebar {
   background: #f8fcffad;
   border-bottom: 1px solid #92b8d038;
@@ -433,6 +456,11 @@
   position: relative;
 }
 
+.desktop-hint.window-hidden-hint {
+  color: #426377ad;
+  margin-top: 34vh;
+}
+
 .popover {
   z-index: 40;
   -webkit-backdrop-filter: blur(28px);
@@ -482,6 +510,16 @@
   align-items: center;
   gap: 7px;
   display: flex;
+}
+
+.popover-top .popover-actions {
+  gap: 4px;
+}
+
+.reopen-window-button {
+  color: #607f99;
+  background: #ffffff94;
+  border: 1px solid #84a4be2e;
 }
 
 .status-dot {
@@ -1853,4 +1891,3 @@
   syntax: "*";
   inherits: false
 }
-

@@ -149,6 +149,18 @@ await surfaceShot({
 });
 
 await surfaceShot({
+  name: 'popover-window-hidden',
+  width: 360,
+  height: 640,
+  surface: 'popover',
+  selector: '.popover',
+  prepare: async (page) => {
+    // Same path the native host uses when the window is collapsed.
+    await page.evaluate(() => window.__faraway.action('windowHidden'));
+  },
+});
+
+await surfaceShot({
   name: 'rest-prompt',
   width: 1280,
   height: 820,

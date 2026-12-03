@@ -53,6 +53,15 @@ input {
 
 /* ---------------------------------------------------------------- window -- */
 
+/* design.css shrinks the content gutters below 620px because the mock desktop
+   is then a phone-sized page. The real window is always a 420pt card, so it
+   keeps the phone media query's `.app-window` height but restores the desktop
+   side gutters (the mock page at 1200px uses 30px there). */
+body[data-surface='window'] .window-content {
+  padding-left: 30px;
+  padding-right: 30px;
+}
+
 body[data-surface='window'] .popover,
 body[data-surface='window'] .rest-backdrop {
   display: none;

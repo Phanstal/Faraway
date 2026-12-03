@@ -1,7 +1,7 @@
 {
   "name": "faraway-macos-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "UI layer for the Faraway macOS menu bar app, ported 1:1 from the Figma Make design.",
   "scripts": {

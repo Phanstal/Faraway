@@ -2,7 +2,8 @@
 # Builds an unsigned universal Faraway.app bundle.
 #
 # Usage: macos/scripts/build.sh [--skip-web]
-# Output: macos/build/Faraway.app and macos/build/Faraway-macos.zip
+# Output: macos/build/Faraway.app, macos/build/Faraway-macos.zip and
+#         macos/build/Faraway-macos.dmg
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,7 +22,7 @@ for arg in "$@"; do
 done
 
 echo "==> Cleaning $BUILD_DIR"
-rm -rf "$APP_DIR" "$BUILD_DIR/Faraway-macos.zip"
+rm -rf "$APP_DIR" "$BUILD_DIR/Faraway-macos.zip" "$BUILD_DIR/Faraway-macos.dmg" "$BUILD_DIR/dmg"
 mkdir -p "$BUILD_DIR"
 
 if [ "$SKIP_WEB" -eq 0 ]; then
@@ -87,6 +88,24 @@ codesign --verify --verbose=1 "$APP_DIR" || true
 echo "==> Zipping"
 ditto -c -k --sequesterRsrc --keepParent "$APP_DIR" "$BUILD_DIR/Faraway-macos.zip"
 
+echo "==> Building disk image"
+DMG_STAGE="$BUILD_DIR/dmg"
+DMG_PATH="$BUILD_DIR/Faraway-macos.dmg"
+rm -rf "$DMG_STAGE" "$DMG_PATH"
+mkdir -p "$DMG_STAGE"
+cp -R "$APP_DIR" "$DMG_STAGE/Faraway.app"
+ln -s /Applications "$DMG_STAGE/Applications"
+# UDZO (compressed, read-only) keeps the download small and mounts everywhere.
+hdiutil create \
+  -volname "Faraway" \
+  -srcfolder "$DMG_STAGE" \
+  -fs HFS+ \
+  -format UDZO \
+  -ov \
+  "$DMG_PATH" >/dev/null
+rm -rf "$DMG_STAGE"
+
 echo "==> Done"
-ls -lh "$BUILD_DIR/Faraway-macos.zip"
+ls -lh "$BUILD_DIR/Faraway-macos.zip" "$DMG_PATH"
+hdiutil verify "$DMG_PATH"
 lipo -archs "$APP_DIR/Contents/MacOS/Faraway"

@@ -23,7 +23,7 @@ macOS 版本独立发布，版本号与移动端分开。因为 macOS 与移动�
 
 | 平台  | 文件                                                                                                        | 说明                                       |
 | ----- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| macOS | [`Faraway-macos.zip`](https://github.com/Phanstal/Faraway/releases/download/macos-v0.1.0/Faraway-macos.zip) | 菜单栏 App，Universal 2，macOS 13+，未公证 |
+| macOS | [`Faraway-macos.dmg`](https://github.com/Phanstal/Faraway/releases/download/macos-v0.2.0/Faraway-macos.dmg) | 菜单栏 App，Universal 2，macOS 13+，未公证 |
 
 ### Android 安装
 
@@ -46,14 +46,14 @@ macOS 版本独立发布，版本号与移动端分开。因为 macOS 与移动�
 
 ### macOS 安装
 
-macOS 版本是独立的菜单栏应用（0.1.0），代码在 [`macos/`](macos/README.md)，界面按 Figma Make 第 23 版复刻，和移动端 0.1.4 不共用实现。
+macOS 版本是独立的菜单栏应用（0.2.0），代码在 [`macos/`](macos/README.md)，界面按 Figma Make 第 25 版复刻，和移动端 0.1.4 不共用实现。
 
 ![Faraway macOS](docs/screenshots/macos-timer.png)
 
-1. 从 [macOS 0.1.0 发布页](https://github.com/Phanstal/Faraway/releases/tag/macos-v0.1.0) 下载 `Faraway-macos.zip` 并解压，得到 `Faraway.app`。
-2. 把 `Faraway.app` 拖进「应用程序」。
-3. 首次打开请右键 →「打开」。应用只做了 ad-hoc 签名、未做 Apple 公证，直接双击会被 Gatekeeper 拦下。
-4. 启动后没有 Dock 图标，只在菜单栏出现一只眼睛：左键展开浮层，右键打开菜单，`⌥ Space` 开始/暂停，`⌥ F` 打开主窗口。
+1. 从 [macOS 0.2.0 发布页](https://github.com/Phanstal/Faraway/releases/tag/macos-v0.2.0) 下载 `Faraway-macos.dmg` 并打开，把 `Faraway.app` 拖进「应用程序」；也可以下载 `Faraway-macos.zip` 解压后手动拖入。
+2. 首次打开请右键 →「打开」。应用只做了 ad-hoc 签名、未做 Apple 公证，直接双击会被 Gatekeeper 拦下。
+3. 启动后没有 Dock 图标，只在菜单栏出现一只眼睛：左键展开浮层，右键打开菜单，`⌥ Space` 开始/暂停，`⌥ F` 打开主窗口。
+4. 主窗口右上角的按钮可以收起窗口；收起后浮层头部会出现恢复按钮，点它把窗口叫回来。
 
 ## 功能
 
@@ -112,7 +112,7 @@ iOS 模拟器运行（GitHub Actions macOS 15，iPhone 16 Pro 模拟器）：
 
 原型为了演示把专注时长加速成 **10 秒**，截图中的计时器显示 `00:10`。正式版按 20-20-20 法则恢复为 **20 分钟**，眼休息保持 **20 秒**，因此专注页初始显示 `20:00`。这是唯一有意的行为调整，其余文案、层级与交互节奏按原型实现。
 
-macOS 版本参考的是另一个 Make 原型（[Faraway macOS](https://www.figma.com/make/LaURFTPutERyA9QJMicDrD/Faraway)，第 23 版 `Brighten eye break card`），只复刻 420pt 主窗口、320pt 菜单栏浮层与全屏休息层三个表面，版式、动效与文案逐屏对齐；原型里自绘的假菜单栏与桌面背景改由真实 `NSStatusItem` 和系统壁纸承担。同样把演示用的 60 秒专注恢复为 20 分钟，详见 [`macos/README.md`](macos/README.md)。
+macOS 版本参考的是另一个 Make 原型（[Faraway macOS](https://www.figma.com/make/LaURFTPutERyA9QJMicDrD/Faraway)，第 25 版 `Clarify main window minimize icon`），只复刻 420pt 主窗口、320pt 菜单栏浮层与全屏休息层三个表面，版式、动效与文案逐屏对齐；原型里自绘的假菜单栏与桌面背景改由真实 `NSStatusItem` 和系统壁纸承担。同样把演示用的 60 秒专注恢复为 20 分钟，详见 [`macos/README.md`](macos/README.md)。
 
 ## 开发
 
@@ -195,10 +195,10 @@ macOS 版本不在本机编译，全部交给 [`macOS` workflow](.github/workflo
 ```bash
 npm install --prefix macos/web
 npm run build --prefix macos/web
-macos/scripts/build.sh --skip-web   # swiftc 双架构 + lipo + icns + zip
+macos/scripts/build.sh --skip-web   # swiftc 双架构 + lipo + icns + zip + dmg
 ```
 
-产物是 `macos/build/Faraway.app`（Universal 2）与 `macos/build/Faraway-macos.zip`。界面层可以单独开发与截图：
+产物是 `macos/build/Faraway.app`（Universal 2）、`Faraway-macos.zip` 与 `Faraway-macos.dmg`。界面层可以单独开发与截图：
 
 ```bash
 npm run dev --prefix macos/web        # 默认 window 表面，可加 ?surface=popover|rest
